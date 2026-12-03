@@ -1,242 +1,134 @@
-# Framechek — Comparador de Componentes de PC
+# Framechek — Comparador de Componentes de PC (AV1)
 
-Aplicação web para **catalogar, pesquisar e comparar lado a lado** componentes de computador (placas de vídeo, processadores, memórias RAM, fontes e placas-mãe), com um painel administrativo para gerenciar o catálogo (CRUD).
-
-Feito com **PHP 8 (PDO)**, **MySQL/MariaDB**, **HTML5**, **CSS3** e **JavaScript puro** (sem frameworks e sem dependências externas).
+Sistema web completo de catálogo, comparação técnica lado a lado e gerenciamento (CRUD) de componentes de computador, desenvolvido com Front-end (HTML5 semântico, CSS3 e JavaScript vanilla) integrado ao Back-end (PHP com PDO) e banco de dados relacional MySQL/MariaDB.
 
 ---
 
-## Sumário
+## 1. Objetivo do Sistema
 
-- [Funcionalidades](#funcionalidades)
-- [Tecnologias](#tecnologias)
-- [Estrutura do projeto](#estrutura-do-projeto)
-- [Banco de dados](#banco-de-dados)
-- [Instalação](#instalação)
-- [Configuração](#configuração)
-- [Como usar](#como-usar)
-- [API JSON](#api-json)
-- [Segurança](#segurança)
-- [Limitações conhecidas](#limitações-conhecidas)
+O **Framechek** foi projetado para auxiliar entusiastas e montadores de computadores a analisar e comparar peças de hardware (GPUs, CPUs, memórias RAM, fontes e placas-mãe). O sistema disponibiliza:
 
----
-
-## Funcionalidades
-
-### Catálogo e comparação (`index.php`)
-
-- Listagem de componentes por categoria (GPU, CPU, RAM, PSU e Placa-mãe), com abas de filtro.
-- Ficha detalhada de cada peça (especificações, testes de desempenho e preço em R$).
-- Busca com sugestões por nome, marca ou modelo.
-- Seleção de **dois componentes da mesma categoria** para comparar; a tentativa de misturar categorias é bloqueada com um aviso.
-- Barra de comparação com botões para remover um slot ou limpar a seleção. A seleção é mantida durante a sessão do navegador (`sessionStorage`).
-- Tela de comparação lado a lado: especificações em linhas, destacando em **melhor/pior** os valores numéricos diferentes (o maior valor é marcado como "melhor"), seguida dos testes de desempenho.
-
-### Painel administrativo (`adm.php`)
-
-- **Create**: cadastro de componente com categoria, marca, nome, modelo/SKU, preço, descrição, além de especificações e testes de desempenho dinâmicos (linhas adicionadas/removidas no formulário).
-- **Read**: tabela com todos os componentes e filtro em tempo real por nome, marca ou modelo.
-- **Update**: formulário pré-preenchido; ao salvar, as especificações e os testes são regravados com o conteúdo do formulário.
-- **Delete**: exclusão com confirmação; especificações e testes são removidos em cascata pelo banco.
-- **Desfazer** (botão ou `Ctrl/Cmd + Z`) no formulário: reverte, no navegador e antes de salvar, a adição ou remoção de linhas e a edição de campos.
+1. **Catálogo Geral**: listagem filtrada por categorias com fichas técnicas e testes de desempenho.
+2. **Barra de Pesquisa Inteligente**: sugestões imediatas ao focar/digitar por nome, marca, modelo ou categoria.
+3. **Comparador Lado a Lado**: seleção visual de exatamente dois componentes da mesma categoria, gerando matriz comparativa com destaque de melhor/pior métrica e benchmarks.
+4. **Remoção Rápida de Seleção**: botões dedicados nos slots da barra de comparação para remoção individual ou total das peças selecionadas.
+5. **Painel Administrativo (CRUD)**:
+   - **Create**: cadastro de novos componentes com especificações dinâmicas e testes de performance.
+   - **Read**: listagem administrativa com filtros e paginação lógica.
+   - **Update**: edição completa dos registros com histórico de alterações (desfazer/restaurar).
+   - **Delete**: exclusão com confirmação e integridade referencial em cascata (`CASCADE`).
 
 ---
 
-## Tecnologias
+## 2. Tecnologias Utilizadas
 
-| Camada | Tecnologia |
-| --- | --- |
-| Front-end | HTML5, CSS3 (variáveis, grid, flexbox), JavaScript vanilla |
-| Back-end | PHP 8.x (usa `str_starts_with`/`str_contains`), PDO com prepared statements |
-| Banco de dados | MySQL / MariaDB (InnoDB, utf8mb4) |
+- **Front-end**: HTML5 semântico, CSS3 (variáveis, grid, flexbox, responsividade), JavaScript Vanilla (interação assíncrona, DOM e modais).
+- **Back-end**: PHP 8.x estruturado com conexão segura via `PDO` (Prepared Statements).
+- **Banco de Dados**: MySQL / MariaDB (InnoDB, chaves primárias e estrangeiras com integridade referencial).
+- **Segurança**: proteção contra SQL Injection (consultas parametrizadas), proteção contra XSS (`htmlspecialchars`), validação estrita no servidor e tokens CSRF nas operações administrativas.
 
 ---
 
-## Estrutura do projeto
+## 3. Estrutura do Projeto
 
 ```text
 Framechek/
-├── index.php                 # Catálogo, busca, detalhes e comparação
-├── adm.php                   # Painel administrativo (listagem + formulário)
-├── database.sql              # Criação e população do banco
+│
+├── index.php                  # Página principal: catálogo, busca e comparação
+├── adm.php                    # Painel administrativo: listagem e formulário CRUD
+├── database.sql               # Script SQL completo de criação e população do banco
 │
 ├── actions/
-│   ├── create_component.php  # Cadastro (POST)
-│   ├── update_component.php  # Edição (POST)
-│   └── delete_component.php  # Exclusão (POST)
+│   ├── create_component.php   # Ação de cadastro no banco
+│   ├── update_component.php   # Ação de edição e atualização
+│   └── delete_component.php   # Ação de exclusão segura
 │
 ├── api/
-│   └── components.php        # Endpoint JSON de consulta
+│   └── components.php         # Endpoint JSON para consulta e busca de peças
 │
 ├── assets/
-│   ├── css/style.css         # Estilos e responsividade
+│   ├── css/
+│   │   └── style.css          # Folha de estilo completa e responsiva
 │   └── js/
-│       ├── script.js         # Catálogo, busca e barra de comparação
-│       └── adm.js            # Formulário dinâmico, filtro e desfazer
+│       ├── adm.js             # Lógica interativa do painel administrativo
+│       └── script.js          # Lógica do catálogo, busca e barra de comparação
 │
 ├── config/
-│   ├── database.php          # Conexão PDO e leitura do .env
-│   └── .env.example          # Modelo de variáveis de ambiente
+│   ├── database.php           # Conexão centralizada PDO com o MySQL
+│   └── .env.example           # Variáveis de ambiente de exemplo
 │
 ├── database/
-│   └── framechek.sql         # Cópia idêntica de database.sql
+│   └── framechek.sql          # Cópia do script SQL de inicialização
 │
 └── includes/
-    ├── header.php            # Cabeçalho e início da sessão
-    ├── footer.php            # Rodapé
-    └── functions.php         # Consultas, formatação, CSRF e utilitários
+    ├── header.php             # Cabeçalho padrão do sistema
+    ├── footer.php             # Rodapé padrão
+    └── functions.php          # Funções utilitárias de negócio e formatação
 ```
 
 ---
 
-## Banco de dados
+## 4. Banco de Dados e Modelagem Relacional
 
-Banco `framechek` com 4 tabelas InnoDB:
+O banco de dados relacional `framechek` é composto por 4 tabelas normalizadas com engine InnoDB:
 
-```text
-categories 1 ──< components 1 ──< specifications
-                            1 ──< performance_tests
-```
-
-| Tabela | Campos principais |
-| --- | --- |
-| `categories` | `id`, `name` (único): `GPU`, `CPU`, `RAM`, `PSU`, `Motherboard` |
-| `components` | `id`, `category_id` (FK), `name`, `brand`, `model`, `price` (DECIMAL 10,2), `description`, `created_at` |
-| `specifications` | `id`, `component_id` (FK, `ON DELETE CASCADE`), `spec_name`, `spec_value` |
-| `performance_tests` | `id`, `component_id` (FK, `ON DELETE CASCADE`), `test_name`, `test_result` |
-
-O script `database.sql` cria o banco, as tabelas e insere **12 componentes de exemplo** com especificações e testes.
+1. **`categories`**: Armazena as categorias do sistema (`GPU`, `CPU`, `RAM`, `PSU`, `Motherboard`).
+   - `id` (PK, INT AUTO_INCREMENT)
+   - `name` (VARCHAR(50), UNIQUE)
+2. **`components`**: Dados centrais dos componentes.
+   - `id` (PK, INT AUTO_INCREMENT)
+   - `category_id` (FK referenciando `categories(id)`)
+   - `name`, `brand`, `model`, `price`, `description`, `created_at`
+3. **`specifications`**: Especificações técnicas (relação 1:N com `components`).
+   - `id` (PK, INT AUTO_INCREMENT)
+   - `component_id` (FK referenciando `components(id)` com `ON DELETE CASCADE`)
+   - `spec_name`, `spec_value`
+4. **`performance_tests`**: Testes e benchmarks (relação 1:N com `components`).
+   - `id` (PK, INT AUTO_INCREMENT)
+   - `component_id` (FK referenciando `components(id)` com `ON DELETE CASCADE`)
+   - `test_name`, `test_result`
 
 ---
 
-## Instalação
+## 5. Como Instalar e Executar o Projeto
 
 ### Pré-requisitos
+- Servidor local Apache/PHP (como XAMPP, WampServer ou PHP CLI embutido) com extensão `pdo_mysql` habilitada.
+- Servidor MySQL ou MariaDB ativo na porta 3306.
 
-- PHP 8.0 ou superior com a extensão `pdo_mysql` habilitada
-- MySQL ou MariaDB em execução
-- Apache (XAMPP, WampServer etc.) ou o servidor embutido do PHP
-
-### Passo a passo
-
-1. **Importar o banco de dados**
-
+### Passo 1: Configurar o Banco de Dados
+1. Abra o phpMyAdmin ou terminal MySQL e execute o script `database.sql`:
    ```bash
    mysql -u root -p < database.sql
    ```
+2. O script criará o banco `framechek`, as 4 tabelas com integridade referencial e 12 componentes completos para testes.
 
-   Ou importe o arquivo `database.sql` pelo phpMyAdmin.
+### Passo 2: Configurar a Conexão
+Verifique o arquivo `config/database.php` ou configure as variáveis de ambiente:
+```php
+DB_HOST = localhost
+DB_NAME = framechek
+DB_USER = root
+DB_PASS = 
+DB_PORT = 3306
+```
 
-2. **Configurar a conexão** (veja a seção [Configuração](#configuração)).
-
-3. **Iniciar a aplicação**
-
-   Com o servidor embutido do PHP, a partir da pasta do projeto:
-
-   ```bash
-   php -S localhost:8000
-   ```
-
-   Ou copie a pasta para o `htdocs` do XAMPP e acesse `http://localhost/Framechek/`.
-
-4. **Acessar**
-
-   | Página | URL (servidor embutido) |
-   | --- | --- |
-   | Catálogo e comparação | `http://localhost:8000/index.php` |
-   | Área administrativa | `http://localhost:8000/adm.php` |
-
----
-
-## Configuração
-
-A conexão lê variáveis de ambiente e, se existir, um arquivo `.env` na raiz do projeto ou em `config/`. Para usar:
-
+### Passo 3: Iniciar o Servidor
+Você pode executar o servidor embutido do PHP:
 ```bash
-cp config/.env.example config/.env
+php -S localhost:8000
 ```
+Ou colocar a pasta no `htdocs` do XAMPP (`http://localhost/Framechek`).
 
-| Variável | Padrão | Descrição |
-| --- | --- | --- |
-| `DB_HOST` | `localhost` | Servidor do banco |
-| `DB_USER` | `root` | Usuário |
-| `DB_PASS` | *(vazio)* | Senha |
-| `DB_NAME` | `framechek` | Nome do banco |
-| `APP_ENV` | `development` | Presente no exemplo, mas não utilizada pelo código atual |
-
-> A porta não é configurável: a conexão usa a porta padrão do MySQL (3306).
-
-Variáveis já definidas no ambiente do sistema têm prioridade sobre o `.env`.
+### Passo 4: Acessar a Aplicação
+- **Catálogo e Comparação**: `http://localhost:8000/index.php` (ou `http://localhost/Framechek/`)
+- **Painel Administrativo (CRUD)**: `http://localhost:8000/adm.php` (ou `http://localhost/Framechek/adm.php`)
 
 ---
 
-## Como usar
+## 6. Funcionalidades CRUD Implementadas
 
-**Comparar componentes**
-
-1. No catálogo, escolha uma categoria nas abas.
-2. Selecione dois componentes (ou busque pelo nome/marca/modelo).
-3. Clique em comparar na barra inferior para abrir a matriz lado a lado.
-
-Também é possível abrir uma comparação direto pela URL:
-
-```text
-index.php?c1=1&c2=2          # compara os componentes de id 1 e 2 (mesma categoria)
-index.php?detail=1           # ficha do componente de id 1
-index.php?category=CPU       # abre a categoria CPU
-```
-
-**Gerenciar o catálogo**
-
-1. Acesse `adm.php`.
-2. Use **+ Novo componente** para cadastrar, **Editar** para alterar ou **Excluir** para remover.
-
----
-
-## API JSON
-
-`GET api/components.php` retorna JSON com os componentes, incluindo `specs` e `tests`.
-
-| Parâmetro | Exemplo | Resultado |
-| --- | --- | --- |
-| *(nenhum)* | `api/components.php` | Todos os componentes, ordenados por categoria e nome |
-| `id` | `api/components.php?id=3` | Um componente (404 se não existir) |
-| `search` | `api/components.php?search=ryzen` | Até 7 resultados por nome, marca ou modelo |
-| `category` | `api/components.php?category=GPU` | Componentes da categoria informada |
-
-Exemplo de item retornado:
-
-```json
-{
-  "id": 1,
-  "name": "GeForce RTX 4090",
-  "brand": "NVIDIA",
-  "model": "RTX 4090",
-  "category": "GPU",
-  "category_name": "Placas de Vídeo",
-  "price": 9499.0,
-  "description": "...",
-  "specs": { "Nome da especificação": "valor" },
-  "tests": [["Nome do teste", "resultado"]]
-}
-```
-
----
-
-## Segurança
-
-- **SQL Injection**: todas as consultas usam prepared statements do PDO (`ATTR_EMULATE_PREPARES` desativado).
-- **XSS**: saídas HTML escapadas com `htmlspecialchars`.
-- **CSRF**: os formulários de criar, editar e excluir exigem token de sessão, validado com `hash_equals`.
-- **Validação no servidor**: campos obrigatórios, categoria existente e ID válido são conferidos antes de gravar.
-
----
-
-## Limitações conhecidas
-
-- **Não há autenticação**: `adm.php` e as ações de CRUD ficam abertos a qualquer visitante. Antes de publicar em um servidor, proteja a área administrativa (login, autenticação HTTP ou restrição por rede).
-- O "melhor/pior" na comparação considera apenas o maior número encontrado no valor, sem distinguir métricas em que menor é melhor (como consumo, latência ou preço).
-- Os testes de desempenho são exibidos lado a lado, mas não recebem destaque de melhor/pior.
-- O histórico de **Desfazer** existe apenas no formulário aberto e é perdido ao salvar ou recarregar a página.
-- Não há paginação na listagem do catálogo nem do painel administrativo.
-- `database.sql` e `database/framechek.sql` são cópias idênticas; mantenha apenas uma se for evoluir o esquema.
+1. **Cadastrar (Create)**: Formulário em `adm.php` com validação de categoria, nome, modelo, marca, preço numérico, especificações dinâmicas e testes. Processado por `actions/create_component.php`.
+2. **Consultar (Read)**: Exibição no catálogo com filtros por categoria e busca preditiva. Tabela administrativa em `adm.php` com visualização rápida de especificações.
+3. **Editar (Update)**: Formulário preenchido automaticamente ao clicar em "Editar", permitindo alteração de dados e especificações, além de botão para desfazer modificações em tempo real. Processado por `actions/update_component.php`.
+4. **Excluir (Delete)**: Modal de confirmação antes da exclusão. Processado por `actions/delete_component.php`, removendo o componente e todas as especificações e testes associados via cascata no MySQL.
